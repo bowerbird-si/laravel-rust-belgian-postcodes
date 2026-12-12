@@ -56,12 +56,12 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-belgian-postcodes/b
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-belgian-postcodes` | none | — | — | 1.99 |
+| `laravel-rust-belgian-postcodes` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
 | `laravel-rust-belgian-postcodes-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-7 tests · 1,196 PHP fixtures (counted by `kit readme`)
+8 tests · 1,196 PHP fixtures (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

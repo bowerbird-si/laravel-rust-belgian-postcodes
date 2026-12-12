@@ -37,6 +37,7 @@ status = "covered"
 core = true
 tests = [
     "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::regions_list_matches_php_fixture",
+    "crates/laravel-rust-belgian-postcodes/tests/laravel_adapter.rs::adapter_helpers_match_php_fixtures",
     "conformance/fixtures/regions.json#regions:list",
 ]
 
@@ -47,6 +48,7 @@ status = "covered"
 core = true
 tests = [
     "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::zip_codes_by_region_match_php_fixtures",
+    "crates/laravel-rust-belgian-postcodes/tests/laravel_adapter.rs::adapter_helpers_match_php_fixtures",
     "conformance/fixtures/zipcodes.json#zipcodes:region:BE-BRU",
     "conformance/fixtures/zipcodes.json#zipcodes:region:BE-VWV",
 ]
@@ -82,6 +84,7 @@ core = true
 tests = [
     "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::all_1146_postcodes_match_php_sweep",
     "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::municipality_edge_cases_match_php_fixtures",
+    "crates/laravel-rust-belgian-postcodes/tests/laravel_adapter.rs::adapter_helpers_match_php_fixtures",
     "conformance/fixtures/municipalities.jsonl#municipalities:zip:1000",
     "conformance/fixtures/municipalities_edges.json#municipalities:missing:above-range",
 ]
