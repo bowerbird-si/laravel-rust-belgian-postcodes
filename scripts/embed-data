@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Generate embedded Rust data tables and provenance from pinned optiosteam/belgian-region-zip.
+
+Two files come out of it, never edited by hand:
+
+    crates/laravel-rust-belgian-postcodes-core/src/generated.rs
+    crates/laravel-rust-belgian-postcodes-core/data/PROVENANCE.json
+
+Usage:
+    scripts/embed-data [--php DIR]
+"""
+
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CRATE = ROOT / "crates" / "laravel-rust-belgian-postcodes-core"
+OUT_RS = CRATE / "src" / "generated.rs"
+OUT_PROVENANCE = CRATE / "data" / "PROVENANCE.json"
+PACKAGE = "optiosteam/belgian-region-zip"
+
+ISO_METADATA = {
+    "BE-BRU": ("IsoRegion::Brussels", "Region::BrusselsCapital", "None"),
+    "BE-WBR": ("IsoRegion::WalloonBrabant", "Region::Wallonia", "Some(Province::WalloonBrabant)"),
+    "BE-VBR": ("IsoRegion::FlemishBrabant", "Region::Flanders", "Some(Province::FlemishBrabant)"),
+    "BE-VAN": ("IsoRegion::Antwerp", "Region::Flanders", "Some(Province::Antwerp)"),
+    "BE-VLI": ("IsoRegion::Limburg", "Region::Flanders", "Some(Province::Limburg)"),
+    "BE-WLG": ("IsoRegion::Liege", "Region::Wallonia", "Some(Province::Liege)"),
+    "BE-WNA": ("IsoRegion::Namur", "Region::Wallonia", "Some(Province::Namur)"),
+    "BE-WHT": ("IsoRegion::Hainaut", "Region::Wallonia", "Some(Province::Hainaut)"),
+    "BE-WLX": ("IsoRegion::Luxembourg", "Region::Wallonia", "Some(Province::Luxembourg)"),
+    "BE-VWV": ("IsoRegion::WestFlanders", "Region::Flanders", "Some(Province::WestFlanders)"),
+    "BE-VOV": ("IsoRegion::EastFlanders", "Region::Flanders", "Some(Province::EastFlanders)"),
+}
+
+SOURCE_FILES = [
+    "belgian_region_iso3166.json",
+    "belgian_region_zipcode_mapping.json",
+    "belgian_region_zipcode_mapping_nl.json",
+    "belgian_region_zipcode_mapping_fr.json",
+]
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def rust_str(value: str) -> str:
+    escaped = (
+        value.replace("\\", "\\\\")
+        .replace('"', '\\"')
+        .replace("\n", "\\n")
+        .replace("\r", "\\r")
+        .replace("\t", "\\t")
+    )
+    return f'"{escaped}"'
+
+
+def package_info(php_dir: Path) -> dict:
+    installed_path = php_dir / "vendor" / "composer" / "installed.json"
+    if not installed_path.is_file():
+        sys.exit(f"{installed_path} not found; run conformance/generate.sh first")
+    installed = json.loads(installed_path.read_text("utf-8"))
+    packages = installed["packages"] if isinstance(installed, dict) else installed
+    for candidate in packages:
+        if candidate["name"] == PACKAGE:
+            licenses = candidate.get("license") or []
+            return {
+                "package": PACKAGE,
+                "version": candidate["version"],
+                "commit": candidate["source"]["reference"],
+                "license": licenses[0] if licenses else "",
+            }
+    sys.exit(f"{PACKAGE} is not installed in {php_dir}; run conformance/generate.sh first")
+
+
+def load_ordered_json(path: Path):
+    return json.loads(path.read_text("utf-8"), object_pairs_hook=list)
+
+
+def validate_and_extract(data_dir: Path):
+    iso_pairs = load_ordered_json(data_dir / "belgian_region_iso3166.json")
+    both_pairs = load_ordered_json(data_dir / "belgian_region_zipcode_mapping.json")
+    nl_pairs = load_ordered_json(data_dir / "belgian_region_zipcode_mapping_nl.json")
+    fr_pairs = load_ordered_json(data_dir / "belgian_region_zipcode_mapping_fr.json")
+
+    iso_keys = [k for k, _ in iso_pairs]
+    both_keys = [k for k, _ in both_pairs]
+    nl_keys = [k for k, _ in nl_pairs]
+    fr_keys = [k for k, _ in fr_pairs]
+
+    if not (iso_keys == both_keys == nl_keys == fr_keys):
+        sys.exit("Region ISO key lists or order differ across upstream data files")
+    if set(iso_keys) != set(ISO_METADATA):
+        sys.exit(f"Unexpected region ISO keys: {iso_keys}")
+
+    regions = []
+    for code, names_pairs in iso_pairs:
+        names = dict(names_pairs)
+        if set(names) != {"en", "nl", "fr"}:
+            sys.exit(f"Region {code} missing expected en/nl/fr keys")
+        regions.append((code, names["en"], names["nl"], names["fr"]))
+
+    both_map = {k: v for k, v in both_pairs}
+    nl_map = {k: v for k, v in nl_pairs}
+    fr_map = {k: v for k, v in fr_pairs}
+
+    region_zips = []
+    all_postcodes = []
+    seen_zips = set()
+
+    for code in iso_keys:
+        zips_both = both_map[code]
+        zips_nl = nl_map[code]
+        zips_fr = fr_map[code]
+
+        keys_both = [z for z, _ in zips_both]
+        keys_nl = [z for z, _ in zips_nl]
+        keys_fr = [z for z, _ in zips_fr]
+        if not (keys_both == keys_nl == keys_fr):
+            sys.exit(f"Postcode keys or order differ for {code}")
+
+        int_zips = []
+        for (z_str, nl_names), (_, fr_names), (_, both_pairs_item) in zip(zips_nl, zips_fr, zips_both):
+            if not z_str.isdigit() or str(int(z_str)) != z_str:
+                sys.exit(f"Non-canonical postcode key {z_str!r} in {code}")
+            zip_num = int(z_str)
+            if not (0 <= zip_num <= 65535):
+                sys.exit(f"Postcode {zip_num} out of u16 range")
+            if zip_num in seen_zips:
+                sys.exit(f"Duplicate postcode {zip_num}")
+            seen_zips.add(zip_num)
+            int_zips.append(zip_num)
+
+            both_obj = dict(both_pairs_item)
+            if both_obj != {"nl": nl_names, "fr": fr_names}:
+                sys.exit(f"Combined mapping mismatch for {code} {zip_num}")
+            if not nl_names or not fr_names:
+                sys.exit(f"Empty municipality list for {code} {zip_num}")
+
+            all_postcodes.append((zip_num, code, nl_names, fr_names))
+
+        if int_zips != sorted(int_zips):
+            sys.exit(f"Postcodes for {code} are not sorted ascending")
+        region_zips.append((code, int_zips))
+
+    all_postcodes_sorted = sorted(all_postcodes, key=lambda item: item[0])
+    return regions, region_zips, all_postcodes_sorted
+
+
+def render_rust(source: dict, regions, region_zips, postcodes_sorted) -> str:
+    lines = [
+        f"// Generated by scripts/embed-data from {source['package']} {source['version']} ({source['license']}).",
+        f"// Upstream commit: {source['commit']}.",
+        "// Do not edit by hand; rerun `conformance/generate.sh && scripts/embed-data`.",
+        "",
+        "use crate::types::{IsoRegion, Postcode, Province, Region, RegionInfo};",
+        "",
+        f"pub(crate) static REGIONS: [RegionInfo; {len(regions)}] = [",
+    ]
+    for code, en, nl, fr in regions:
+        iso_var, reg_var, prov_var = ISO_METADATA[code]
+        lines.extend([
+            "    RegionInfo {",
+            f"        iso_code: {rust_str(code)},",
+            f"        code: {iso_var},",
+            f"        region: {reg_var},",
+            f"        province: {prov_var},",
+            f"        en: {rust_str(en)},",
+            f"        nl: {rust_str(nl)},",
+            f"        fr: {rust_str(fr)},",
+            "    },",
+        ])
+    lines.append("];")
+    lines.append("")
+
+    lines.append(f"pub(crate) static REGION_ZIP_CODES: [&[u16]; {len(region_zips)}] = [")
+    for code, zips in region_zips:
+        lines.append(f"    // {code}")
+        zip_items = ", ".join(str(z) for z in zips)
+        lines.append(f"    &[{zip_items}],")
+    lines.append("];")
+    lines.append("")
+
+    lines.append(f"pub(crate) static POSTCODES: [Postcode; {len(postcodes_sorted)}] = [")
+    for zip_num, code, nl_names, fr_names in postcodes_sorted:
+        iso_var, reg_var, prov_var = ISO_METADATA[code]
+        nl_slice = ", ".join(rust_str(s) for s in nl_names)
+        fr_slice = ", ".join(rust_str(s) for s in fr_names)
+        lines.extend([
+            "    Postcode {",
+            f"        zip_code: {zip_num},",
+            f"        iso_region: {iso_var},",
+            f"        region: {reg_var},",
+            f"        province: {prov_var},",
+            f"        nl: &[{nl_slice}],",
+            f"        fr: &[{fr_slice}],",
+            "    },",
+        ])
+    lines.append("];")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--php", type=Path, default=ROOT / "conformance" / "php")
+    args = parser.parse_args()
+
+    source = package_info(args.php)
+    if source["license"] != "MIT":
+        sys.exit("Upstream package is not MIT; check STANDARDS.md section 2")
+
+    data_dir = args.php / "vendor" / PACKAGE / "src" / "Data"
+    regions, region_zips, postcodes_sorted = validate_and_extract(data_dir)
+
+    OUT_RS.parent.mkdir(parents=True, exist_ok=True)
+    OUT_PROVENANCE.parent.mkdir(parents=True, exist_ok=True)
+
+    rendered = render_rust(source, regions, region_zips, postcodes_sorted)
+    OUT_RS.write_text(rendered, "utf-8")
+
+    # Format with rustfmt using the repo's rustfmt.toml so generated.rs always passes `cargo fmt --check`.
+    subprocess.run(
+        ["rustfmt", "--edition", "2024", "--config-path", str(ROOT / "rustfmt.toml"), str(OUT_RS)],
+        check=True,
+    )
+
+    provenance = {
+        "generator": "scripts/embed-data",
+        "source": {
+            **source,
+            "path": "src/Data/*.json",
+            "files": {name: sha256(data_dir / name) for name in SOURCE_FILES},
+        },
+        "output": {
+            "path": OUT_RS.relative_to(CRATE).as_posix(),
+            "sha256": sha256(OUT_RS),
+            "regions": len(regions),
+            "postcodes": len(postcodes_sorted),
+            "nl_municipalities": sum(len(nl) for _, _, nl, _ in postcodes_sorted),
+            "fr_municipalities": sum(len(fr) for _, _, _, fr in postcodes_sorted),
+        },
+    }
+    OUT_PROVENANCE.write_text(json.dumps(provenance, indent=4, ensure_ascii=False) + "\n", "utf-8")
+    print(
+        f"{OUT_RS.relative_to(ROOT)}: {len(regions)} regions, {len(postcodes_sorted)} postcodes, "
+        f"{provenance['output']['nl_municipalities']} nl / {provenance['output']['fr_municipalities']} fr entries"
+    )
+
+
+if __name__ == "__main__":
+    main()

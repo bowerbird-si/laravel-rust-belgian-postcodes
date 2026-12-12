@@ -5,7 +5,7 @@ schema = 1
 [upstream]
 package = "optiosteam/belgian-region-zip"
 version = "1.0.0"
-commit = "13b21328e5a90989c5239bf7e4204609c0b51d23"     # the full commit SHA of that release
+commit = "13b21328e5a90989c5239bf7e4204609c0b51d23"
 license = "MIT"
 url = "https://github.com/optiosteam/belgian-region-zip"
 
@@ -23,89 +23,154 @@ command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 0
+count = 1196
 source = "self"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-12
 
-# One row per upstream ability, all `planned` at first. Mark at least one row core = true.
-# A covered ability names specific tests or cases, for example:
-# tests = ["tests/limit.rs::multibyte_ellipsis", "conformance/cases/str.json#limit-multibyte"]
-# See the php-parity skill.
 [[ability]]
 id = "regions.list"
 upstream = "BelgianRegionZipHelper::getRegions(): returns all 11 ISO 3166-2:BE subdivisions with en, nl and fr names in file order"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::regions_list_matches_php_fixture",
+    "conformance/fixtures/regions.json#regions:list",
+]
 
 [[ability]]
 id = "zipcodes.by-region"
 upstream = "BelgianRegionZipHelper::getZipCodesByRegionIsoCode(string $regionIsoCode): returns ascending integer zip codes for a valid ISO 3166-2 code"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::zip_codes_by_region_match_php_fixtures",
+    "conformance/fixtures/zipcodes.json#zipcodes:region:BE-BRU",
+    "conformance/fixtures/zipcodes.json#zipcodes:region:BE-VWV",
+]
 
 [[ability]]
 id = "zipcodes.by-region.case-insensitive"
 upstream = "BelgianRegionZipHelper::getZipCodesByRegionIsoCode: ASCII-uppercases $regionIsoCode before lookup"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::zip_codes_by_region_match_php_fixtures",
+    "conformance/fixtures/zipcodes.json#zipcodes:case:lower-be-bru",
+    "conformance/fixtures/zipcodes.json#zipcodes:case:mixed-be-vwv",
+]
 
 [[ability]]
 id = "zipcodes.by-region.invalid"
 upstream = "BelgianRegionZipHelper::getZipCodesByRegionIsoCode: throws InvalidIso3166RegionCodeException with uppercased code for unknown or empty input"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::zip_codes_by_region_match_php_fixtures",
+    "conformance/fixtures/zipcodes.json#zipcodes:invalid:unknown",
+    "conformance/fixtures/zipcodes.json#zipcodes:invalid:lower-unknown",
+    "conformance/fixtures/zipcodes.json#zipcodes:invalid:empty",
+]
 
 [[ability]]
 id = "municipalities.by-zipcode"
 upstream = "BelgianRegionZipHelper::getMunicipalitiesByZipCode(int $zipCode, ?string $regionIsoCode = null, ?string $languageCode = null): returns ['nl' => [...], 'fr' => [...]] or null"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::all_1146_postcodes_match_php_sweep",
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::municipality_edge_cases_match_php_fixtures",
+    "conformance/fixtures/municipalities.jsonl#municipalities:zip:1000",
+    "conformance/fixtures/municipalities_edges.json#municipalities:missing:above-range",
+]
 
 [[ability]]
 id = "municipalities.by-zipcode.language-nl"
 upstream = "BelgianRegionZipHelper::getMunicipalitiesByZipCode($zipCode, $region, 'nl'): returns Dutch municipality names (case-insensitive language)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::all_1146_postcodes_match_php_sweep",
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::municipality_edge_cases_match_php_fixtures",
+    "conformance/fixtures/municipalities_edges.json#municipalities:lang:nl-lower",
+    "conformance/fixtures/municipalities_edges.json#municipalities:lang:nl-upper",
+]
 
 [[ability]]
 id = "municipalities.by-zipcode.language-fr"
 upstream = "BelgianRegionZipHelper::getMunicipalitiesByZipCode($zipCode, $region, 'fr'): returns French municipality names (case-insensitive language)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::all_1146_postcodes_match_php_sweep",
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::municipality_edge_cases_match_php_fixtures",
+    "conformance/fixtures/municipalities_edges.json#municipalities:lang:fr-lower",
+    "conformance/fixtures/municipalities_edges.json#municipalities:lang:fr-upper",
+]
 
 [[ability]]
 id = "municipalities.by-zipcode.language-fallback"
 upstream = "BelgianRegionZipHelper::getMunicipalitiesByZipCode($zipCode, $region, $other): unrecognized language falls back to both nl and fr"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::municipality_edge_cases_match_php_fixtures",
+    "conformance/fixtures/municipalities_edges.json#municipalities:lang:fallback-en",
+    "conformance/fixtures/municipalities_edges.json#municipalities:lang:fallback-empty",
+]
 
 [[ability]]
 id = "municipalities.by-zipcode.region-filter"
 upstream = "BelgianRegionZipHelper::getMunicipalitiesByZipCode($zipCode, $regionIsoCode, $lang): valid region ISO code (case-insensitive) restricts lookup"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::municipality_edge_cases_match_php_fixtures",
+    "conformance/fixtures/municipalities_edges.json#municipalities:region:match-exact",
+    "conformance/fixtures/municipalities_edges.json#municipalities:region:match-mixed-case",
+]
 
 [[ability]]
 id = "municipalities.by-zipcode.region-mismatch"
 upstream = "BelgianRegionZipHelper::getMunicipalitiesByZipCode($zipCode, $regionIsoCode, $lang): throws ZipcodeDoesNotBelongToRegionException when valid region lacks $zipCode"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::municipality_edge_cases_match_php_fixtures",
+    "conformance/fixtures/municipalities_edges.json#municipalities:region:mismatch-other-region",
+    "conformance/fixtures/municipalities_edges.json#municipalities:region:mismatch-nonexistent-zip",
+]
 
 [[ability]]
 id = "municipalities.by-zipcode.region-invalid"
 upstream = "BelgianRegionZipHelper::getMunicipalitiesByZipCode($zipCode, $invalidRegion, $lang): unrecognized region ISO code falls back to scanning all regions"
-status = "planned"
+status = "covered"
+tests = [
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::municipality_edge_cases_match_php_fixtures",
+    "conformance/fixtures/municipalities_edges.json#municipalities:region-invalid:existing-zip",
+    "conformance/fixtures/municipalities_edges.json#municipalities:region-invalid:nonexistent-zip",
+]
 
 [[ability]]
 id = "data.regions"
 upstream = "src/Data/belgian_region_iso3166.json: 11 ISO 3166-2:BE subdivisions with en, nl and fr names"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::regions_list_matches_php_fixture",
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::inventory_and_provenance_match_pinned_upstream",
+    "conformance/fixtures/regions.json#regions:list",
+]
 
 [[ability]]
 id = "data.zipcodes"
 upstream = "src/Data/belgian_region_zipcode_mapping{,_nl,_fr}.json: 1,146 postcodes and 2,721 municipality entries per language matching upstream 1.0.0"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::all_1146_postcodes_match_php_sweep",
+    "crates/laravel-rust-belgian-postcodes-core/tests/conformance.rs::inventory_and_provenance_match_pinned_upstream",
+    "conformance/fixtures/municipalities.jsonl#municipalities:zip:1000",
+    "conformance/fixtures/municipalities_edges.json#municipalities:lang:mojibake-nl",
+]
