@@ -182,3 +182,40 @@ async fn adapter_helpers_match_php_fixtures() {
         .await
         .unwrap();
 }
+
+#[tokio::test]
+async fn helpers_return_error_outside_application_scope() {
+    let Err(err) = belgian_postcodes().await else {
+        panic!("belgian_postcodes() must fail outside app scope");
+    };
+    assert!(err.to_string().contains("application context"));
+
+    let Err(err) = postcode(1000).await else {
+        panic!("postcode() must fail outside app scope");
+    };
+    assert!(err.to_string().contains("application context"));
+}
+
+#[tokio::test]
+async fn helpers_return_error_when_provider_not_registered() {
+    let root = std::env::temp_dir().join(format!(
+        "laravel-rust-belgian-postcodes-no-provider/{}",
+        std::process::id()
+    ));
+    fs::create_dir_all(&root).unwrap_or_else(|e| panic!("{}: {e}", root.display()));
+    let env = [
+        ("APP_BASE_PATH", root.to_string_lossy().to_string()),
+        (
+            "APP_KEY",
+            "base64:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=".to_owned(),
+        ),
+        ("APP_ENV", "testing".to_owned()),
+    ];
+    let application = Application::configure().replace_env(Env::from_iter(env)).create();
+    application
+        .scope(async || {
+            assert!(belgian_postcodes().await.is_err());
+            assert!(postcode(1000).await.is_err());
+        })
+        .await;
+}

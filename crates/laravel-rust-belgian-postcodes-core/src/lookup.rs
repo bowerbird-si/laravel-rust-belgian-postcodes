@@ -80,7 +80,7 @@ pub fn municipalities_by_zip_code(
     region_iso_code: Option<&str>,
     language_code: Option<&str>,
 ) -> Result<Option<Municipalities>, Error> {
-    let valid_region = region_iso_code.and_then(|raw| IsoRegion::from_str(raw).ok());
+    let valid_region = region_iso_code.and_then(IsoRegion::parse_borrowed);
 
     let entry = postcode(zip_code);
     if let Some(expected) = valid_region {
@@ -211,7 +211,7 @@ pub fn postcodes_by_municipality(name: &str) -> Vec<&'static Postcode> {
                 .nl
                 .iter()
                 .chain(entry.fr.iter())
-                .any(|municipality| municipality.to_lowercase() == query_lower)
+                .any(|municipality| municipality.trim().to_lowercase() == query_lower)
         })
         .collect()
 }

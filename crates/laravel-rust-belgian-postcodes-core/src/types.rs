@@ -325,6 +325,39 @@ const ALL_ISO_REGIONS: [IsoRegion; 11] = [
 ];
 
 impl IsoRegion {
+    /// Parses one of the 11 Belgian ISO 3166-2 postal subdivision codes ASCII case-insensitively
+    /// without allocating.
+    pub(crate) fn parse_borrowed(s: &str) -> Option<Self> {
+        if s.len() != 6 {
+            return None;
+        }
+        if s.eq_ignore_ascii_case("BE-BRU") {
+            Some(Self::Brussels)
+        } else if s.eq_ignore_ascii_case("BE-WBR") {
+            Some(Self::WalloonBrabant)
+        } else if s.eq_ignore_ascii_case("BE-VBR") {
+            Some(Self::FlemishBrabant)
+        } else if s.eq_ignore_ascii_case("BE-VAN") {
+            Some(Self::Antwerp)
+        } else if s.eq_ignore_ascii_case("BE-VLI") {
+            Some(Self::Limburg)
+        } else if s.eq_ignore_ascii_case("BE-WLG") {
+            Some(Self::Liege)
+        } else if s.eq_ignore_ascii_case("BE-WNA") {
+            Some(Self::Namur)
+        } else if s.eq_ignore_ascii_case("BE-WHT") {
+            Some(Self::Hainaut)
+        } else if s.eq_ignore_ascii_case("BE-WLX") {
+            Some(Self::Luxembourg)
+        } else if s.eq_ignore_ascii_case("BE-VWV") {
+            Some(Self::WestFlanders)
+        } else if s.eq_ignore_ascii_case("BE-VOV") {
+            Some(Self::EastFlanders)
+        } else {
+            None
+        }
+    }
+
     /// All 11 subdivisions in the exact order of PHP's `BelgianRegionZipHelper::getRegions()`.
     #[must_use]
     pub const fn all() -> &'static [Self] {
@@ -413,21 +446,9 @@ impl FromStr for IsoRegion {
     ///
     /// Matches the validation of PHP's `BelgianRegionZipHelper::getZipCodesByRegionIsoCode()`.
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let upper = s.to_ascii_uppercase();
-        match upper.as_str() {
-            "BE-BRU" => Ok(Self::Brussels),
-            "BE-WBR" => Ok(Self::WalloonBrabant),
-            "BE-VBR" => Ok(Self::FlemishBrabant),
-            "BE-VAN" => Ok(Self::Antwerp),
-            "BE-VLI" => Ok(Self::Limburg),
-            "BE-WLG" => Ok(Self::Liege),
-            "BE-WNA" => Ok(Self::Namur),
-            "BE-WHT" => Ok(Self::Hainaut),
-            "BE-WLX" => Ok(Self::Luxembourg),
-            "BE-VWV" => Ok(Self::WestFlanders),
-            "BE-VOV" => Ok(Self::EastFlanders),
-            _ => Err(Error::InvalidIso3166RegionCode { code: upper }),
-        }
+        Self::parse_borrowed(s).ok_or_else(|| Error::InvalidIso3166RegionCode {
+            code: s.to_ascii_uppercase(),
+        })
     }
 }
 

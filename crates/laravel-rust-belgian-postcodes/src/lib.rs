@@ -55,7 +55,15 @@ pub use crate::service::BelgianPostcodes;
 
 /// Resolves the [`BelgianPostcodes`] service from the active Laravel for Rust application
 /// container.
+///
+/// Returns an error if called outside an active Laravel application context or when
+/// [`BelgianPostcodesServiceProvider`] was not registered.
 pub async fn belgian_postcodes() -> laravel::Result<laravel::container::Inject<BelgianPostcodes>> {
+    if laravel::context::Context::current().is_none() {
+        return Err(laravel::Error::msg(
+            "BelgianPostcodes cannot be resolved outside a Laravel application context; register BelgianPostcodesServiceProvider inside an application scope or use laravel_rust_belgian_postcodes::core",
+        ));
+    }
     laravel::resolve::<BelgianPostcodes>().await
 }
 

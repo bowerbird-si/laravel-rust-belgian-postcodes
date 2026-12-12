@@ -331,6 +331,36 @@ fn bidirectional_region_province_and_municipality_lookups() {
     assert!(postcodes_by_municipality("   ").is_empty());
     assert!(postcodes_by_municipality("NoSuchCity").is_empty());
 
+    // Regression: postcode 5541 ends with U+00A0 in upstream 1.0.0; forward output must round-trip.
+    let entry_5541 = postcode(5541).expect("5541 exists");
+    assert!(entry_5541.nl[0].ends_with('\u{00a0}'));
+    assert!(
+        postcodes_by_municipality(entry_5541.nl[0])
+            .iter()
+            .any(|p| p.zip_code == 5541),
+        "5541 raw nl name failed reverse lookup round-trip"
+    );
+    assert!(
+        postcodes_by_municipality(entry_5541.nl[0].trim())
+            .iter()
+            .any(|p| p.zip_code == 5541),
+        "5541 trimmed nl name failed reverse lookup round-trip"
+    );
+
+    // Every stored municipality name across all 1,146 postcodes must round-trip through reverse lookup.
+    for entry in all_postcodes() {
+        for &name in entry.nl.iter().chain(entry.fr.iter()) {
+            assert!(
+                postcodes_by_municipality(name)
+                    .iter()
+                    .any(|found| found.zip_code == entry.zip_code),
+                "postcode {} municipality {:?} failed reverse lookup round-trip",
+                entry.zip_code,
+                name
+            );
+        }
+    }
+
     // Enum parsing, formatting, and conversions.
     assert_eq!(Region::from_str("be-vlg"), Ok(Region::Flanders));
     assert_eq!(Region::from_str("BE-WAL"), Ok(Region::Wallonia));
