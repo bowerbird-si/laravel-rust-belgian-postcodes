@@ -8,14 +8,14 @@ The Laravel adapter requires Laravel for Rust 0.3 and Rust 1.99 or newer:
 
 ```toml
 [dependencies]
-laravel-rust-belgian-postcodes = { git = "https://github.com/bowerbird-si/laravel-rust-belgian-postcodes" }
+laravel-rust-belgian-postcodes = "0.1"
 ```
 
 Programs without Laravel for Rust can depend on the zero-dependency core crate instead:
 
 ```toml
 [dependencies]
-laravel-rust-belgian-postcodes-core = { git = "https://github.com/bowerbird-si/laravel-rust-belgian-postcodes" }
+laravel-rust-belgian-postcodes-core = "0.1"
 ```
 
 ## Look up postcodes without a framework
