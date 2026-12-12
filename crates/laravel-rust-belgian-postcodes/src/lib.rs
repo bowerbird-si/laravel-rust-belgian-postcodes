@@ -29,6 +29,15 @@
 //! # let _ = shipping_region;
 //! ```
 
+#![cfg_attr(
+    all(doctest, user_docs),
+    doc = include_str!("../../../README.md"),
+    doc = include_str!("../../../docs/index.md"),
+    doc = include_str!("../../../docs/getting-started.md"),
+    doc = include_str!("../../../docs/cookbook.md"),
+    doc = include_str!("../../../docs/migrating-from-php.md"),
+    doc = include_str!("../../../docs/troubleshooting.md")
+)]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 

@@ -1,0 +1,35 @@
+tagline = "Rust port of optiosteam/belgian-region-zip: Belgian postcodes, municipalities, provinces and regions"
+lead = "Map all 1,146 Belgian postcodes to Dutch and French municipalities, provinces and regions (Flanders, Wallonia, Brussels-Capital), with lookups in both directions. Static tables are generated from optiosteam/belgian-region-zip 1.0.0 and verified against 1,196 PHP conformance fixtures. Use the adapter with Laravel for Rust 0.3, or use the zero-dependency core crate standalone."
+install = "laravel-rust-belgian-postcodes = { git = \"https://github.com/bowerbird-si/laravel-rust-belgian-postcodes\" }"
+
+[[feature]]
+title = "Full PHP 1.0.0 parity"
+text = "Matches all three BelgianRegionZipHelper methods, case-folding rules, fallback behaviour and both exception messages across 1,196 PHP fixtures."
+
+[[feature]]
+title = "Typed regions and provinces"
+text = "Distinguishes Belgium's three constitutional regions (Flanders, Wallonia, Brussels-Capital), ten provinces and 11 ISO 3166-2:BE postal subdivisions."
+
+[[feature]]
+title = "Bidirectional lookups"
+text = "Resolve a postcode to its municipalities, province and region, or query postcodes by region, province, ISO code or municipality name."
+
+[[feature]]
+title = "Zero-dependency core crate"
+text = "All 1,146 postcodes and 11 subdivisions compile into static slices with binary-search lookup and no runtime file I/O or heap allocation."
+
+[[feature]]
+title = "Laravel for Rust 0.3 adapter"
+text = "Ships BelgianPostcodesServiceProvider, an injectable BelgianPostcodes service and async container helpers alongside the core re-exports."
+
+[[example]]
+title = "Look up municipalities by postcode"
+code = "let names = municipalities_by_zip_code(8000, Some(\"BE-Vwv\"), Some(\"nl\"))?;\nassert_eq!(names, Some(Municipalities::Single(&[\"Brugge\", \"Koolkerke\"])));"
+
+[[example]]
+title = "Resolve region and province"
+code = "let entry = postcode(8000).unwrap();\nassert_eq!(entry.region, Region::Flanders);\nassert_eq!(entry.province, Some(Province::WestFlanders));"
+
+[[example]]
+title = "Reverse lookup by municipality"
+code = "let matches = postcodes_by_municipality(\"Bruxelles\");\nassert_eq!(matches[0].zip_code, 1000);"
