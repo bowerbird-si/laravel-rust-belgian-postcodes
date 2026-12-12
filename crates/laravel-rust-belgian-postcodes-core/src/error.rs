@@ -10,6 +10,9 @@ pub enum Error {
     ///
     /// PHP: `Optios\BelgianRegionZip\Exception\InvalidIso3166RegionCodeException`.
     /// The `code` field holds the ASCII-uppercased input, matching PHP's `strtoupper()`.
+    ///
+    /// The `Display` message includes this input verbatim after ASCII uppercasing for PHP
+    /// exception-message parity. Escape control characters when logging untrusted input as plain text.
     InvalidIso3166RegionCode {
         /// The uppercased input that was not recognized.
         code: String,

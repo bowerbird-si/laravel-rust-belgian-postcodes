@@ -6,6 +6,14 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-12
+
+### Changed
+
+- Use a generated reverse municipality index with the same matching and result ordering.
+- Check the installed Composer pin before generating data and verify the generated Rust file against its SHA-256 digest.
+- Document how to escape untrusted ISO region codes in plain-text logs while preserving PHP exception messages.
+
 ## [0.1.0] - 2026-12-12
 
 Requires `laravel-rust` 0.3 for the adapter crate; `laravel-rust-belgian-postcodes-core` has zero runtime dependencies.

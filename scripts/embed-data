@@ -15,6 +15,7 @@ import hashlib
 import json
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -76,6 +77,24 @@ def package_info(php_dir: Path) -> dict:
                 "license": licenses[0] if licenses else "",
             }
     sys.exit(f"{PACKAGE} is not installed in {php_dir}; run conformance/generate.sh first")
+
+
+def check_upstream_pin(source: dict) -> None:
+    with (ROOT / "parity.toml").open("rb") as parity:
+        pin = tomllib.load(parity)["upstream"]
+    for field in ("package", "version", "commit"):
+        if source[field] != pin[field]:
+            sys.exit(
+                f"Installed Composer package {field} {source[field]!r} differs "
+                f"from parity.toml ({pin[field]!r}); install from the pinned Composer lockfile"
+            )
+
+
+# Rust str::trim uses Unicode White_Space. Python's default strip also trims U+001C–U+001F.
+RUST_WHITESPACE = (
+    "\t\n\v\f\r \u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004"
+    "\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
+)
 
 
 def load_ordered_json(path: Path):
@@ -203,6 +222,19 @@ def render_rust(source: dict, regions, region_zips, postcodes_sorted) -> str:
         ])
     lines.append("];")
     lines.append("")
+    # Store indices in postcode order, once per name even when both languages use it.
+    municipality_indices = {}
+    for index, (_, _, nl_names, fr_names) in enumerate(postcodes_sorted):
+        keys = {name.strip(RUST_WHITESPACE).lower() for name in nl_names + fr_names}
+        for key in keys - {""}:
+            municipality_indices.setdefault(key, []).append(index)
+
+    lines.append("pub(crate) static MUNICIPALITY_INDEX: &[(&str, &[usize])] = &[")
+    for key, indices in sorted(municipality_indices.items()):
+        index_items = ", ".join(str(index) for index in indices)
+        lines.append(f"    ({rust_str(key)}, &[{index_items}]),")
+    lines.append("];")
+    lines.append("")
     return "\n".join(lines)
 
 
@@ -212,6 +244,7 @@ def main() -> None:
     args = parser.parse_args()
 
     source = package_info(args.php)
+    check_upstream_pin(source)
     if source["license"] != "MIT":
         sys.exit("Upstream package is not MIT; check STANDARDS.md section 2")
 

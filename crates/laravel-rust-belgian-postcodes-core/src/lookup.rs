@@ -3,7 +3,7 @@
 use std::str::FromStr;
 
 use crate::error::Error;
-use crate::generated::{POSTCODES, REGIONS};
+use crate::generated::{MUNICIPALITY_INDEX, POSTCODES, REGIONS};
 use crate::types::{IsoRegion, Municipalities, Postcode, Province, Region, RegionInfo};
 
 /// Returns all 11 Belgian ISO 3166-2 postal subdivisions with `en`, `nl`, and `fr` names, in
@@ -199,20 +199,14 @@ pub fn postcodes_in_region(region: Region) -> Vec<u16> {
 /// ```
 #[must_use]
 pub fn postcodes_by_municipality(name: &str) -> Vec<&'static Postcode> {
-    let query = name.trim();
-    if query.is_empty() {
+    let query = name.trim().to_lowercase();
+    let Ok(index) = MUNICIPALITY_INDEX.binary_search_by_key(&query.as_str(), |&(key, _)| key) else {
         return Vec::new();
-    }
-    let query_lower = query.to_lowercase();
-    POSTCODES
+    };
+    MUNICIPALITY_INDEX[index]
+        .1
         .iter()
-        .filter(|entry| {
-            entry
-                .nl
-                .iter()
-                .chain(entry.fr.iter())
-                .any(|municipality| municipality.trim().to_lowercase() == query_lower)
-        })
+        .map(|&postcode_index| &POSTCODES[postcode_index])
         .collect()
 }
 

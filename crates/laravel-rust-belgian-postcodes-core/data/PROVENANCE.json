@@ -15,7 +15,7 @@
     },
     "output": {
         "path": "src/generated.rs",
-        "sha256": "23e0afc5003c373582fee5f886314889867995c400cb6abe8f4dd8ccd08a9e13",
+        "sha256": "0b9fdcfcd25457159d098d065544654223bdc1d1b5764bdc16b435e8845e956f",
         "regions": 11,
         "postcodes": 1146,
         "nl_municipalities": 2721,

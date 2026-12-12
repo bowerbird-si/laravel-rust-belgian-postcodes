@@ -3,14 +3,14 @@
 
 #![allow(clippy::expect_used)]
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
 use laravel_rust_belgian_postcodes_core::{
-    BilingualMunicipalities, Error, IsoRegion, Language, Municipalities, Province, Region, all_postcodes,
-    is_valid_postcode, iso_region_for_postcode, municipalities_by_zip_code, postcode,
+    BilingualMunicipalities, Error, IsoRegion, Language, Municipalities, Postcode, Province, Region,
+    all_postcodes, is_valid_postcode, iso_region_for_postcode, municipalities_by_zip_code, postcode,
     postcodes_by_municipality, postcodes_in_iso_region, postcodes_in_province, postcodes_in_region,
     province_for_postcode, region_for_postcode, regions, zip_codes_by_region_iso_code,
 };
@@ -255,6 +255,14 @@ fn inventory_and_provenance_match_pinned_upstream() {
         provenance["source"]["commit"].as_str(),
         manifest["upstream_commit"].as_str()
     );
+    let generated = include_bytes!("../src/generated.rs");
+    let digest = <sha2::Sha256 as sha2::Digest>::digest(generated);
+    let sha256: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+    assert_eq!(
+        provenance["output"]["sha256"].as_str(),
+        Some(sha256.as_str()),
+        "generated.rs differs from its recorded SHA-256 digest"
+    );
     assert_eq!(provenance["output"]["regions"].as_u64(), Some(11));
     assert_eq!(provenance["output"]["postcodes"].as_u64(), Some(1146));
 
@@ -347,20 +355,6 @@ fn bidirectional_region_province_and_municipality_lookups() {
         "5541 trimmed nl name failed reverse lookup round-trip"
     );
 
-    // Every stored municipality name across all 1,146 postcodes must round-trip through reverse lookup.
-    for entry in all_postcodes() {
-        for &name in entry.nl.iter().chain(entry.fr.iter()) {
-            assert!(
-                postcodes_by_municipality(name)
-                    .iter()
-                    .any(|found| found.zip_code == entry.zip_code),
-                "postcode {} municipality {:?} failed reverse lookup round-trip",
-                entry.zip_code,
-                name
-            );
-        }
-    }
-
     // Enum parsing, formatting, and conversions.
     assert_eq!(Region::from_str("be-vlg"), Ok(Region::Flanders));
     assert_eq!(Region::from_str("BE-WAL"), Ok(Region::Wallonia));
@@ -381,4 +375,25 @@ fn bidirectional_region_province_and_municipality_lookups() {
     let b: BilingualMunicipalities = m.as_bilingual().expect("bilingual");
     assert_eq!(b.nl, &["Brussel"]);
     assert_eq!(b.fr, &["Bruxelles"]);
+}
+
+#[test]
+fn municipality_index_matches_previous_normalization_for_every_stored_name() {
+    let mut previous_results = BTreeMap::<String, Vec<&Postcode>>::new();
+    for entry in all_postcodes() {
+        for name in entry.nl.iter().chain(entry.fr) {
+            let key = name.trim().to_lowercase();
+            if key.is_empty() {
+                continue;
+            }
+            let matches = previous_results.entry(key).or_default();
+            if matches.last() != Some(&entry) {
+                matches.push(entry);
+            }
+        }
+    }
+
+    for (name, expected) in previous_results {
+        assert_eq!(postcodes_by_municipality(&name), expected, "{name:?}");
+    }
 }

@@ -18,6 +18,11 @@ let flanders = Region::from_str("BE-VLG").unwrap();
 assert_eq!(postcodes_in_region(flanders).len(), 519);
 ```
 
+The `Display` message for `Error::InvalidIso3166RegionCode` includes the caller's input verbatim
+after ASCII uppercasing, matching the PHP exception. When writing the error to a plain-text log,
+escape control characters in untrusted input. For example, format the error with `{:?}` to escape
+control characters in the `code` field.
+
 ## `Error::ZipcodeDoesNotBelongToRegion` for a non-existent postcode
 
 **Cause:** When `region_iso_code` is a valid Belgian subdivision (such as `Some("BE-BRU")`),

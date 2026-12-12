@@ -148,10 +148,13 @@ and the [Cookbook](https://github.com/bowerbird-si/laravel-rust-belgian-postcode
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-10 tests · 1,196 PHP fixtures (counted by `kit readme`)
+11 tests · 1,196 PHP fixtures (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->
+## Related packages
+
+- [`laravel-go-belgian-postcodes`](https://github.com/bowerbird-si/laravel-go-belgian-postcodes): the Go version of this package.
 <!-- /kit:related -->
 
 ## Contributing
