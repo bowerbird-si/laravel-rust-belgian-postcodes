@@ -1,0 +1,20 @@
+[package]
+name = "laravel-rust-belgian-postcodes"
+description = "Rust port of optiosteam/belgian-region-zip: Belgian postcodes, municipalities, provinces and regions, for Laravel for Rust and for programs without a framework. Community package, not affiliated with Laravel."
+documentation = "https://docs.rs/laravel-rust-belgian-postcodes"
+readme = "README.md"
+keywords = ["laravel", "belgian-postcodes", "belgian-region-zip", "optiosteam", "belgium"]
+categories = ["web-programming", "internationalization"]
+include = ["src/**", "examples/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

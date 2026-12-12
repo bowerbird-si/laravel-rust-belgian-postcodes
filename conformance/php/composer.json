@@ -1,0 +1,13 @@
+{
+    "name": "bowerbird-si/laravel-rust-belgian-postcodes-conformance",
+    "description": "The PHP oracle for laravel-rust-belgian-postcodes's conformance fixtures.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.5",
+        "optiosteam/belgian-region-zip": "1.0.0"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
