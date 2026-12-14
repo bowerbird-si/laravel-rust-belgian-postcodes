@@ -82,8 +82,9 @@ assert!(matches!(
 ));
 ```
 
-Unlike PHP's `getMunicipalitiesByZipCode()` (which silently ignores an unrecognized region string),
-parsing `IsoRegion` first rejects invalid ISO codes before checking the postcode.
+`municipalities_by_zip_code()` only enforces region membership when `region_iso_code` is a known
+subdivision and scans every subdivision otherwise. Parsing `IsoRegion` with `IsoRegion::from_str()`
+first rejects invalid ISO codes before checking the postcode.
 
 ## Reverse lookup: find postcodes for a city name
 

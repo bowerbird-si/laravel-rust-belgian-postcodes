@@ -70,11 +70,11 @@ fn main() -> Result<(), Error> {
 
 ## Migration traps
 
-- **Invalid region in `getMunicipalitiesByZipCode()`:** PHP does *not* throw
-  `InvalidIso3166RegionCodeException` when `$regionIsoCode` is unrecognized in
-  `getMunicipalitiesByZipCode()`; it ignores the region and scans all regions. `municipalities_by_zip_code()`
-  preserves that behaviour for parity. If you want strict region validation, parse `IsoRegion` with
-  `FromStr` first (see [Cookbook](cookbook.md#validate-that-a-postcode-matches-a-selected-province)).
+- **Unrecognized region in `municipalities_by_zip_code()`:** `municipalities_by_zip_code()`
+  checks region membership only when `region_iso_code` matches one of the 11 Belgian subdivisions;
+  any other string falls back to scanning every subdivision. For strict region validation, parse
+  `IsoRegion` with `IsoRegion::from_str()` first (see
+  [Cookbook](cookbook.md#validate-that-a-postcode-matches-a-selected-province)).
 - **Region-level codes (`BE-VLG`, `BE-WAL`):** PHP's `getZipCodesByRegionIsoCode()` only accepts the
   11 subdivision codes in `belgian_region_iso3166.json` (`BE-BRU` and the 10 provinces). Passing
   `"BE-VLG"` returns `Err(Error::InvalidIso3166RegionCode)`. Use `postcodes_in_region(Region::Flanders)`
