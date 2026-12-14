@@ -36,8 +36,8 @@ unknown postcodes from region mismatches.
 ## `municipalities_by_zip_code()` ignored an invalid region code
 
 **Cause:** `municipalities_by_zip_code()` validates region membership only when `region_iso_code`
-is a recognized Belgian subdivision; an unknown string such as `"INVALID"` falls through to
-scanning every subdivision.
+is a recognized Belgian subdivision; an unknown string such as `"INVALID"` looks up the postcode
+without filtering by subdivision.
 
 **Fix:** Parse the region into `IsoRegion` first with `IsoRegion::from_str()`, then compare against
 `postcode(zip).map(|p| p.iso_region)`.

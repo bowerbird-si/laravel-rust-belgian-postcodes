@@ -83,8 +83,9 @@ assert!(matches!(
 ```
 
 `municipalities_by_zip_code()` only enforces region membership when `region_iso_code` is a known
-subdivision and scans every subdivision otherwise. Parsing `IsoRegion` with `IsoRegion::from_str()`
-first rejects invalid ISO codes before checking the postcode.
+subdivision and looks up the postcode without filtering by subdivision otherwise. Parsing
+`IsoRegion` with `IsoRegion::from_str()` first rejects invalid ISO codes before checking the
+postcode.
 
 ## Reverse lookup: find postcodes for a city name
 
