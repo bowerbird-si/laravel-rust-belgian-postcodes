@@ -60,9 +60,9 @@ pub fn zip_codes_by_region_iso_code(region_iso_code: &str) -> Result<&'static [u
 ///   (ASCII case-insensitively), and `zip_code` does not belong to that subdivision, this returns
 ///   `Err(Error::ZipcodeDoesNotBelongToRegion { .. })` (even when `zip_code` does not exist in
 ///   Belgium at all).
-/// - If `region_iso_code` is `None` or is not a recognized Belgian ISO 3166-2 code, all
-///   subdivisions are searched and `Ok(None)` is returned when `zip_code` is unknown. For
-///   compile-time region validation, use [`postcode`] and [`IsoRegion`].
+/// - If `region_iso_code` is `None` or is not a recognized Belgian ISO 3166-2 code, the postcode
+///   is looked up without filtering by subdivision and `Ok(None)` is returned when `zip_code` is
+///   unknown. For compile-time region validation, use [`postcode`] and [`IsoRegion`].
 ///
 /// ```
 /// use laravel_rust_belgian_postcodes_core::{Municipalities, municipalities_by_zip_code};
