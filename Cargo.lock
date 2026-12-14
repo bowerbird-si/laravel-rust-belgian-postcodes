@@ -1498,7 +1498,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-belgian-postcodes"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "laravel-rust",
  "laravel-rust-belgian-postcodes-core",
@@ -1508,7 +1508,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-rust-belgian-postcodes-core"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "serde_json",
  "sha2",

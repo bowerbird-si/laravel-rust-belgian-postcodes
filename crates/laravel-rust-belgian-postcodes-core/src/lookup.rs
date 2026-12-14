@@ -50,7 +50,9 @@ pub fn zip_codes_by_region_iso_code(region_iso_code: &str) -> Result<&'static [u
 ///
 /// PHP: `BelgianRegionZipHelper::getMunicipalitiesByZipCode($zipCode, $regionIsoCode, $languageCode)`.
 ///
-/// Behaviour matches PHP 1.0.0 verbatim:
+/// Names come from the Statbel conversion table valid from 1 January 2025.
+///
+/// The lookup handles optional inputs as follows:
 /// - `language_code` is matched ASCII case-insensitively: `"nl"` returns
 ///   [`Municipalities::Single`] with Dutch names, `"fr"` returns [`Municipalities::Single`] with
 ///   French names, and `None` or any other string returns [`Municipalities::Bilingual`].
@@ -69,8 +71,10 @@ pub fn zip_codes_by_region_iso_code(region_iso_code: &str) -> Result<&'static [u
 /// assert_eq!(both.as_bilingual().map(|b| (b.nl, b.fr)), Some((&["Brussel"][..], &["Bruxelles"][..])));
 ///
 /// let nl = municipalities_by_zip_code(8000, Some("BE-Vwv"), Some("nl"))?;
-/// assert_eq!(nl, Some(Municipalities::Single(&["Brugge", "Koolkerke"])));
+/// assert_eq!(nl, Some(Municipalities::Single(&["Brugge"])));
 ///
+/// let merged = municipalities_by_zip_code(2070, Some("BE-VOV"), Some("nl"))?;
+/// assert_eq!(merged, Some(Municipalities::Single(&["Beveren-Kruibeke-Zwijndrecht"])));
 /// assert!(municipalities_by_zip_code(8000, Some("BE-BRU"), None).is_err());
 /// assert_eq!(municipalities_by_zip_code(9999, None, None)?, None);
 /// # Ok::<(), laravel_rust_belgian_postcodes_core::Error>(())
@@ -110,7 +114,7 @@ fn select_language(entry: &'static Postcode, language_code: Option<&str>) -> Mun
 
 /// Looks up full metadata for a Belgian postcode (`O(log n)` binary search, zero allocations).
 ///
-/// Returns `None` if `zip_code` is not one of the 1,146 postcodes in upstream 1.0.0.
+/// Returns `None` if `zip_code` is not one of the 1,149 postcodes in the Statbel table.
 ///
 /// ```
 /// use laravel_rust_belgian_postcodes_core::{Province, Region, postcode};
@@ -191,7 +195,7 @@ pub fn postcodes_in_region(region: Region) -> Vec<u16> {
 /// use laravel_rust_belgian_postcodes_core::postcodes_by_municipality;
 ///
 /// let brussels = postcodes_by_municipality("brussel");
-/// assert_eq!(brussels.len(), 1);
+/// assert_eq!(brussels.len(), 6);
 /// assert_eq!(brussels[0].zip_code, 1000);
 ///
 /// let gent = postcodes_by_municipality("Gent");
@@ -210,8 +214,19 @@ pub fn postcodes_by_municipality(name: &str) -> Vec<&'static Postcode> {
         .collect()
 }
 
-/// Returns all 1,146 Belgian postcodes in ascending `zip_code` order.
+/// Returns all 1,149 Belgian postcodes in ascending `zip_code` order.
 #[must_use]
 pub const fn all_postcodes() -> &'static [Postcode] {
     &POSTCODES
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MUNICIPALITY_INDEX;
+
+    #[test]
+    fn statbel_index_has_657_ordered_keys() {
+        assert_eq!(MUNICIPALITY_INDEX.len(), 657);
+        assert!(MUNICIPALITY_INDEX.windows(2).all(|pair| pair[0].0 < pair[1].0));
+    }
 }

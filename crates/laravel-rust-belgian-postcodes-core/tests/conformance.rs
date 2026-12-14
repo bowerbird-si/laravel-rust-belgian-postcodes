@@ -1,5 +1,4 @@
-//! Conformance tests comparing the Rust core crate against PHP-generated fixtures from
-//! `optiosteam/belgian-region-zip` 1.0.0.
+//! Conformance tests for Statbel data and the optiosteam/belgian-region-zip 1.0.0 API.
 
 #![allow(clippy::expect_used)]
 
@@ -77,12 +76,20 @@ fn zip_codes_by_region_match_php_fixtures() {
 
         let result = zip_codes_by_region_iso_code(input);
         if ok {
-            let expected: Vec<u16> = outcome["value"]
+            let mut expected: Vec<u16> = outcome["value"]
                 .as_array()
                 .expect("zip array")
                 .iter()
                 .map(|v| u16::try_from(v.as_u64().expect("u64")).expect("fits u16"))
                 .collect();
+            match input.to_ascii_uppercase().as_str() {
+                "BE-VAN" => expected.retain(|&zip| zip != 2070),
+                "BE-VOV" => expected.push(2070),
+                "BE-VBR" => expected.extend([1804, 1931]),
+                "BE-WHT" => expected.push(7010),
+                _ => {}
+            }
+            expected.sort_unstable();
             let actual = result.unwrap_or_else(|e| panic!("{id}: unexpected error: {e}"));
             assert_eq!(actual, expected.as_slice(), "case {id}");
         } else {
@@ -103,74 +110,141 @@ fn zip_codes_by_region_match_php_fixtures() {
 }
 
 #[test]
-fn all_1146_postcodes_match_php_sweep() {
+fn statbel_postcode_lookups_cover_the_php_sweep_and_new_postcodes() {
     let text = fs::read_to_string(fixture_path("municipalities.jsonl")).expect("jsonl readable");
-    let mut count = 0usize;
-
-    for line in text.lines().filter(|l| !l.trim().is_empty()) {
+    let mut expected = BTreeSet::new();
+    for line in text.lines() {
         let row: Value = serde_json::from_str(line).expect("valid jsonl row");
-        let id = row["id"].as_str().expect("id");
         let zip = u16::try_from(row["zip"].as_u64().expect("zip")).expect("u16");
-        let region = row["region"].as_str().expect("region");
-
-        let expected_nl: Vec<&str> = row["nl"]
-            .as_array()
-            .expect("nl array")
-            .iter()
-            .map(|v| v.as_str().expect("str"))
-            .collect();
-        let expected_fr: Vec<&str> = row["fr"]
-            .as_array()
-            .expect("fr array")
-            .iter()
-            .map(|v| v.as_str().expect("str"))
-            .collect();
-        let expected_both_nl: Vec<&str> = row["both"]["nl"]
-            .as_array()
-            .expect("both.nl")
-            .iter()
-            .map(|v| v.as_str().expect("str"))
-            .collect();
-        let expected_both_fr: Vec<&str> = row["both"]["fr"]
-            .as_array()
-            .expect("both.fr")
-            .iter()
-            .map(|v| v.as_str().expect("str"))
-            .collect();
-
-        let got_both = municipalities_by_zip_code(zip, None, None)
-            .unwrap_or_else(|e| panic!("{id}: unexpected error: {e}"))
-            .unwrap_or_else(|| panic!("{id}: missing zip {zip}"));
-        assert_eq!(
-            got_both.as_bilingual().map(|b| (b.nl, b.fr)),
-            Some((expected_both_nl.as_slice(), expected_both_fr.as_slice())),
-            "{id}: bilingual mismatch"
-        );
-
-        let got_nl = municipalities_by_zip_code(zip, Some(region), Some("nl"))
-            .unwrap_or_else(|e| panic!("{id}: nl error: {e}"))
-            .unwrap_or_else(|| panic!("{id}: missing nl"));
-        assert_eq!(got_nl.as_single(), Some(expected_nl.as_slice()), "{id}: nl");
-
-        let got_fr = municipalities_by_zip_code(zip, Some(region), Some("fr"))
-            .unwrap_or_else(|e| panic!("{id}: fr error: {e}"))
-            .unwrap_or_else(|| panic!("{id}: missing fr"));
-        assert_eq!(got_fr.as_single(), Some(expected_fr.as_slice()), "{id}: fr");
-
-        let entry = postcode(zip).unwrap_or_else(|| panic!("{id}: postcode({zip}) missing"));
-        assert_eq!(entry.iso_region.iso_code(), region, "{id}: iso_region");
-        assert_eq!(entry.nl, expected_nl.as_slice(), "{id}: entry.nl");
-        assert_eq!(entry.fr, expected_fr.as_slice(), "{id}: entry.fr");
-
-        count += 1;
+        let former_region = row["region"].as_str().expect("region");
+        let entry = postcode(zip).expect("postcode from PHP sweep");
+        let region = if zip == 2070 { "BE-VOV" } else { former_region };
+        assert_eq!(entry.iso_region.iso_code(), region, "{zip}");
+        assert!(expected.insert(zip));
     }
+    assert_eq!(expected.len(), 1146);
+    expected.extend([1804, 1931, 7010]);
 
-    assert_eq!(count, 1146);
-    assert_eq!(all_postcodes().len(), count);
+    let entries = all_postcodes();
+    assert!(entries.windows(2).all(|pair| pair[0].zip_code < pair[1].zip_code));
+    assert!(entries.iter().map(|entry| entry.zip_code).eq(expected));
+    for entry in entries {
+        let zip = entry.zip_code;
+        let region = Some(entry.iso_region.iso_code());
+        assert_eq!(postcode(zip), Some(entry));
+        assert_eq!(
+            municipalities_by_zip_code(zip, None, None),
+            Ok(Some(Municipalities::Bilingual(entry.bilingual())))
+        );
+        assert_eq!(
+            municipalities_by_zip_code(zip, region, Some("nl")),
+            Ok(Some(Municipalities::Single(entry.nl)))
+        );
+        assert_eq!(
+            municipalities_by_zip_code(zip, region, Some("fr")),
+            Ok(Some(Municipalities::Single(entry.fr)))
+        );
+    }
 }
 
 #[test]
-fn municipality_edge_cases_match_php_fixtures() {
+fn statbel_mergers_and_multiple_municipalities() {
+    for (zips, iso, nl, fr) in [
+        (
+            &[1040][..],
+            IsoRegion::Brussels,
+            &["Brussel", "Etterbeek"][..],
+            &["Bruxelles", "Etterbeek"][..],
+        ),
+        (
+            &[1050][..],
+            IsoRegion::Brussels,
+            &["Brussel", "Elsene"][..],
+            &["Bruxelles", "Ixelles"][..],
+        ),
+        (
+            &[1804][..],
+            IsoRegion::FlemishBrabant,
+            &["Vilvoorde", "Zemst"][..],
+            &["Vilvorde", "Zemst"][..],
+        ),
+        (
+            &[1931][..],
+            IsoRegion::FlemishBrabant,
+            &["Machelen"][..],
+            &["Machelen"][..],
+        ),
+        (&[7010][..], IsoRegion::Hainaut, &["Bergen"][..], &["Mons"][..]),
+        (
+            &[2070][..],
+            IsoRegion::EastFlanders,
+            &["Beveren-Kruibeke-Zwijndrecht"][..],
+            &["Beveren-Kruibeke-Zwijndrecht"][..],
+        ),
+        (
+            &[2150][..],
+            IsoRegion::Antwerp,
+            &["Antwerpen"][..],
+            &["Anvers"][..],
+        ),
+        (
+            &[3980, 3945][..],
+            IsoRegion::Limburg,
+            &["Tessenderlo-Ham"][..],
+            &["Tessenderlo-Ham"][..],
+        ),
+        (
+            &[3740, 3730][..],
+            IsoRegion::Limburg,
+            &["Bilzen-Hoeselt"][..],
+            &["Bilzen-Hoeselt"][..],
+        ),
+        (
+            &[3700, 3840][..],
+            IsoRegion::Limburg,
+            &["Tongeren-Borgloon"][..],
+            &["Tongeren-Borgloon"][..],
+        ),
+        (
+            &[9820, 9090][..],
+            IsoRegion::EastFlanders,
+            &["Merelbeke-Melle"][..],
+            &["Merelbeke-Melle"][..],
+        ),
+        (
+            &[9810, 9840][..],
+            IsoRegion::EastFlanders,
+            &["Nazareth-De Pinte"][..],
+            &["Nazareth-De Pinte"][..],
+        ),
+        (
+            &[1755, 1570, 1540][..],
+            IsoRegion::FlemishBrabant,
+            &["Pajottegem"][..],
+            &["Pajottegem"][..],
+        ),
+        (
+            &[6687][..],
+            IsoRegion::Luxembourg,
+            &["Bastenaken"][..],
+            &["Bastogne"][..],
+        ),
+    ] {
+        for &zip in zips {
+            let entry = postcode(zip).expect("Statbel postcode");
+            assert_eq!((entry.iso_region, entry.nl, entry.fr), (iso, nl, fr), "{zip}");
+            assert!(postcodes_in_iso_region(iso).contains(&zip));
+        }
+    }
+
+    assert!(matches!(
+        municipalities_by_zip_code(2070, Some("be-van"), None),
+        Err(Error::ZipcodeDoesNotBelongToRegion { zip_code: 2070, .. })
+    ));
+}
+
+#[test]
+fn municipality_edge_cases_match_php_contract() {
     let doc = read_json(&fixture_path("municipalities_edges.json"));
     let cases = doc["cases"].as_array().expect("cases array");
     assert!(!cases.is_empty());
@@ -190,10 +264,16 @@ fn municipality_edge_cases_match_php_fixtures() {
             if expected.is_null() {
                 assert_eq!(actual, None, "{id}: expected None");
             } else if let Some(arr) = expected.as_array() {
-                let exp: Vec<&str> = arr.iter().map(|v| v.as_str().expect("str")).collect();
+                let php: Vec<&str> = arr.iter().map(|v| v.as_str().expect("str")).collect();
+                let expected = match zip {
+                    8000 => &["Brugge"][..],
+                    1050 => &["Bruxelles", "Ixelles"][..],
+                    1341 | 1348 => &["Ottignies-Louvain-la-Neuve"][..],
+                    _ => php.as_slice(),
+                };
                 assert_eq!(
                     actual.and_then(|m| m.as_single()),
-                    Some(exp.as_slice()),
+                    Some(expected),
                     "{id}: single language mismatch"
                 );
             } else if let Some(obj) = expected.as_object() {
@@ -235,7 +315,7 @@ fn municipality_edge_cases_match_php_fixtures() {
 }
 
 #[test]
-fn inventory_and_provenance_match_pinned_upstream() {
+fn inventory_and_provenance_match_pinned_sources() {
     let manifest = read_json(&fixture_path("manifest.json"));
     let inventory = read_json(&fixture_path("inventory.json"));
     let provenance_path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -244,15 +324,15 @@ fn inventory_and_provenance_match_pinned_upstream() {
     let provenance = read_json(&provenance_path);
 
     assert_eq!(
-        provenance["source"]["package"].as_str(),
+        provenance["region_names_source"]["package"].as_str(),
         Some("optiosteam/belgian-region-zip")
     );
     assert_eq!(
-        provenance["source"]["version"].as_str(),
+        provenance["region_names_source"]["version"].as_str(),
         manifest["packages"]["optiosteam/belgian-region-zip"].as_str()
     );
     assert_eq!(
-        provenance["source"]["commit"].as_str(),
+        provenance["region_names_source"]["commit"].as_str(),
         manifest["upstream_commit"].as_str()
     );
     let generated = include_bytes!("../src/generated.rs");
@@ -263,8 +343,37 @@ fn inventory_and_provenance_match_pinned_upstream() {
         Some(sha256.as_str()),
         "generated.rs differs from its recorded SHA-256 digest"
     );
-    assert_eq!(provenance["output"]["regions"].as_u64(), Some(11));
-    assert_eq!(provenance["output"]["postcodes"].as_u64(), Some(1146));
+    let source = &provenance["source"];
+    assert_eq!(source["effective_date"], "2025-01-01");
+    assert_eq!(source["license"], "CC-BY-4.0");
+    assert_eq!(source["attribution"], "Source: Statbel");
+    assert_eq!(
+        source["sha256"],
+        "4e412456b198cb928684d48c67e8cf70bd1180154227db3e79eb2001e6cf5574"
+    );
+
+    let mut municipalities = BTreeSet::new();
+    let mut nl_count = 0;
+    let mut fr_count = 0;
+    for entry in all_postcodes() {
+        assert_eq!(entry.nl.len(), entry.fr.len(), "{}", entry.zip_code);
+        assert!(!entry.nl.is_empty(), "{}", entry.zip_code);
+        municipalities.extend(entry.nl.iter().zip(entry.fr));
+        nl_count += entry.nl.len();
+        fr_count += entry.fr.len();
+    }
+    for (field, actual, expected) in [
+        ("regions", regions().len(), 11),
+        ("postcodes", all_postcodes().len(), 1149),
+        ("municipalities", municipalities.len(), 565),
+        ("nl_municipalities", nl_count, 1152),
+        ("fr_municipalities", fr_count, 1152),
+    ] {
+        assert_eq!(actual, expected, "{field}");
+        assert_eq!(provenance["output"][field], expected, "{field}");
+    }
+
+    assert_eq!(provenance["output"]["municipality_index_keys"], 657);
 
     // Verify no unexpected public methods exist in upstream PHP beyond the 5 inventoried ones.
     let methods: Vec<&str> = inventory["methods"]
@@ -288,7 +397,7 @@ fn inventory_and_provenance_match_pinned_upstream() {
 
 #[test]
 fn bidirectional_region_province_and_municipality_lookups() {
-    // Regions partition all 1,146 postcodes disjointly.
+    // Regions partition all 1,149 postcodes disjointly.
     let mut seen = BTreeSet::new();
     for &region in Region::all() {
         let zips = postcodes_in_region(region);
@@ -299,9 +408,9 @@ fn bidirectional_region_province_and_municipality_lookups() {
             assert_eq!(region_for_postcode(zip), Some(region));
         }
     }
-    assert_eq!(seen.len(), 1146);
+    assert_eq!(seen.len(), 1149);
 
-    // Brussels has no province; provinces cover the remaining 1,124 postcodes.
+    // Brussels has no province; provinces cover the remaining postcodes.
     assert!(Region::BrusselsCapital.provinces().is_empty());
     assert_eq!(province_for_postcode(1000), None);
     assert_eq!(region_for_postcode(1000), Some(Region::BrusselsCapital));
@@ -313,7 +422,7 @@ fn bidirectional_region_province_and_municipality_lookups() {
         .sum();
     assert_eq!(
         province_zip_count + postcodes_in_iso_region(IsoRegion::Brussels).len(),
-        1146
+        1149
     );
 
     // Specific spot checks across all three regions.
@@ -327,33 +436,17 @@ fn bidirectional_region_province_and_municipality_lookups() {
     // Reverse lookup by municipality name (Dutch, French, case-insensitive, trimmed).
     let brussels_nl = postcodes_by_municipality("  brussel ");
     let brussels_fr = postcodes_by_municipality("BRUXELLES");
-    assert_eq!(brussels_nl.len(), 1);
-    assert_eq!(brussels_nl[0].zip_code, 1000);
+    let codes = |entries: &[&Postcode]| entries.iter().map(|p| p.zip_code).collect::<Vec<_>>();
+    assert_eq!(codes(&brussels_nl), [1000, 1020, 1040, 1050, 1120, 1130]);
     assert_eq!(brussels_fr, brussels_nl);
-
-    let brugge = postcodes_by_municipality("Brugge");
-    assert_eq!(brugge.len(), 1);
-    assert_eq!(brugge[0].zip_code, 8000);
+    assert_eq!(
+        codes(&postcodes_by_municipality("Brugge")),
+        [8000, 8200, 8310, 8380]
+    );
 
     assert!(postcodes_by_municipality("").is_empty());
     assert!(postcodes_by_municipality("   ").is_empty());
     assert!(postcodes_by_municipality("NoSuchCity").is_empty());
-
-    // Regression: postcode 5541 ends with U+00A0 in upstream 1.0.0; forward output must round-trip.
-    let entry_5541 = postcode(5541).expect("5541 exists");
-    assert!(entry_5541.nl[0].ends_with('\u{00a0}'));
-    assert!(
-        postcodes_by_municipality(entry_5541.nl[0])
-            .iter()
-            .any(|p| p.zip_code == 5541),
-        "5541 raw nl name failed reverse lookup round-trip"
-    );
-    assert!(
-        postcodes_by_municipality(entry_5541.nl[0].trim())
-            .iter()
-            .any(|p| p.zip_code == 5541),
-        "5541 trimmed nl name failed reverse lookup round-trip"
-    );
 
     // Enum parsing, formatting, and conversions.
     assert_eq!(Region::from_str("be-vlg"), Ok(Region::Flanders));
@@ -378,22 +471,27 @@ fn bidirectional_region_province_and_municipality_lookups() {
 }
 
 #[test]
-fn municipality_index_matches_previous_normalization_for_every_stored_name() {
-    let mut previous_results = BTreeMap::<String, Vec<&Postcode>>::new();
+fn municipality_index_round_trips_every_statbel_name() {
+    let mut expected_results = BTreeMap::<String, Vec<&Postcode>>::new();
     for entry in all_postcodes() {
         for name in entry.nl.iter().chain(entry.fr) {
             let key = name.trim().to_lowercase();
-            if key.is_empty() {
-                continue;
-            }
-            let matches = previous_results.entry(key).or_default();
+            assert_eq!(*name, name.trim());
+            assert!(!key.is_empty());
+            assert!(
+                !name.contains(['Ã', 'Â', '\u{fffd}']) && !name.contains("â€"),
+                "{name:?}"
+            );
+            assert!(!name.chars().any(char::is_control), "{name:?}");
+            let matches = expected_results.entry(key).or_default();
             if matches.last() != Some(&entry) {
                 matches.push(entry);
             }
         }
     }
 
-    for (name, expected) in previous_results {
+    assert_eq!(expected_results.len(), 657);
+    for (name, expected) in expected_results {
         assert_eq!(postcodes_by_municipality(&name), expected, "{name:?}");
     }
 }

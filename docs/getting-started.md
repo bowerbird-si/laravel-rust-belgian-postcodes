@@ -8,14 +8,14 @@ The Laravel adapter requires Laravel for Rust 0.3 and Rust 1.99 or newer:
 
 ```toml
 [dependencies]
-laravel-rust-belgian-postcodes = "0.1"
+laravel-rust-belgian-postcodes = "0.2"
 ```
 
 Programs without Laravel for Rust can depend on the zero-dependency core crate instead:
 
 ```toml
 [dependencies]
-laravel-rust-belgian-postcodes-core = "0.1"
+laravel-rust-belgian-postcodes-core = "0.2"
 ```
 
 ## Look up postcodes without a framework
@@ -40,7 +40,7 @@ fn main() -> Result<(), Error> {
 
     // Municipalities by postcode, optionally checked against a region and language.
     let brugge = municipalities_by_zip_code(8000, Some("BE-Vwv"), Some("nl"))?;
-    assert_eq!(brugge, Some(Municipalities::Single(&["Brugge", "Koolkerke"])));
+    assert_eq!(brugge, Some(Municipalities::Single(&["Brugge"])));
 
     // Typed bidirectional lookups.
     let entry = postcode(8000).unwrap();
@@ -50,7 +50,7 @@ fn main() -> Result<(), Error> {
     assert_eq!(entry.iso_region.name(Language::Nl), "West-Vlaanderen");
 
     let matches = postcodes_by_municipality("Bruxelles");
-    assert_eq!(matches.len(), 1);
+    assert_eq!(matches.len(), 6);
     assert_eq!(matches[0].zip_code, 1000);
     Ok(())
 }
@@ -90,4 +90,4 @@ The package has no environment variables or configuration keys.
 
 - [Cookbook](cookbook.md): address validation, region routing, province dropdowns and reverse city search.
 - [Migrating from PHP](migrating-from-php.md): exact mapping from `BelgianRegionZipHelper` and its exceptions.
-- [Troubleshooting](troubleshooting.md): error variants, Brussels having no province, and upstream data notes.
+- [Troubleshooting](troubleshooting.md): error variants, Brussels having no province, and municipality data changes.

@@ -20,9 +20,11 @@ region code (`"BE-XXX is not a valid 3166 iso code for Belgium"` and
 
 ## Differences from PHP
 
-Every ability of `optiosteam/belgian-region-zip` 1.0.0 is covered (`level = "full"`, 13/13 covered,
-0 diverged in [`parity.toml`](../parity.toml)). Three Rust type-system differences apply without
-changing observable behaviour:
+Postcode lists and municipality lookups use Statbel's CC BY 4.0 conversion table valid from
+1 January 2025. It covers 1,149 postcodes and 565 administrative municipalities. Use `BE-VOV` for
+`2070` and allow `1804`, `1931` and `7010` in postcode validation. The Dutch and French arrays are
+aligned by REFNIS code when a postcode has multiple municipalities.
+[Dataset attribution](../NOTICE) · [Parity matrix](../parity.toml).
 
 - **Typed return enum:** PHP's `getMunicipalitiesByZipCode()` returns either `string[]`,
   `['nl' => string[], 'fr' => string[]]`, or `null`. Rust returns
@@ -31,9 +33,7 @@ changing observable behaviour:
 - **Unsigned `u16` postcodes:** PHP accepts any `int` (and throws `TypeError` for strings under
   `strict_types = 1`). Rust takes `u16`, covering all four-digit postcodes (`1000..=9992`) and
   boundary values (`0`, `999`, `9999`).
-- **Static embedded data:** PHP decodes JSON files from `src/Data/` on every call. Rust embeds
-  generated static slices built from the pinned PHP package via `scripts/embed-data` with no
-  runtime file I/O.
+- **Static embedded data.** Rust looks up compiled tables with no runtime file I/O.
 
 Rust also adds typed bidirectional lookups (`Region`, `Province`, `IsoRegion`, `postcode()`,
 `postcodes_in_region()`, `postcodes_in_province()`, `postcodes_by_municipality()`).
@@ -58,7 +58,7 @@ fn main() -> Result<(), Error> {
     assert_eq!(zips.len(), 22);
 
     let names = municipalities_by_zip_code(8000, Some("BE-Vwv"), Some("nl"))?;
-    assert_eq!(names, Some(Municipalities::Single(&["Brugge", "Koolkerke"])));
+    assert_eq!(names, Some(Municipalities::Single(&["Brugge"])));
 
     let both = municipalities_by_zip_code(1000, None, None)?.unwrap();
     let pair = both.as_bilingual().unwrap();

@@ -71,7 +71,7 @@ fn validate_address(zip: u16, region_code: &str) -> Result<&'static [&'static st
     }
 }
 
-assert_eq!(validate_address(8000, "be-vwv"), Ok(&["Brugge", "Koolkerke"][..]));
+assert_eq!(validate_address(8000, "be-vwv"), Ok(&["Brugge"][..]));
 assert!(matches!(
     validate_address(8000, "BE-BRU"),
     Err(Error::ZipcodeDoesNotBelongToRegion { zip_code: 8000, .. })
@@ -94,12 +94,12 @@ order.
 use laravel_rust_belgian_postcodes_core::{Province, postcodes_by_municipality};
 
 let brussels = postcodes_by_municipality("Bruxelles");
-assert_eq!(brussels.len(), 1);
+assert_eq!(brussels.len(), 6);
 assert_eq!(brussels[0].zip_code, 1000);
 assert_eq!(brussels[0].province, None);
 
 let brugge = postcodes_by_municipality("  brugge ");
-assert_eq!(brugge.len(), 1);
+assert_eq!(brugge.len(), 4);
 assert_eq!(brugge[0].zip_code, 8000);
 assert_eq!(brugge[0].province, Some(Province::WestFlanders));
 ```
@@ -121,6 +121,6 @@ assert_eq!(west_flanders.len(), 104);
 assert_eq!(west_flanders[0], 8000);
 
 let flanders = postcodes_in_region(Region::Flanders);
-assert_eq!(flanders.len(), 519);
+assert_eq!(flanders.len(), 521);
 assert!(flanders.windows(2).all(|pair| pair[0] < pair[1]));
 ```

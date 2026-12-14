@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Diagnose lookup errors, unexpected bilingual results, Brussels province checks and upstream 1.0.0 data quirks.
+Diagnose lookup errors, unexpected bilingual results, Brussels province checks and changes to municipality results.
 
 ## `Error::InvalidIso3166RegionCode` on `"BE-VLG"` or `"BE-WAL"`
 
@@ -15,7 +15,7 @@ use std::str::FromStr;
 use laravel_rust_belgian_postcodes_core::{Region, postcodes_in_region};
 
 let flanders = Region::from_str("BE-VLG").unwrap();
-assert_eq!(postcodes_in_region(flanders).len(), 519);
+assert_eq!(postcodes_in_region(flanders).len(), 521);
 ```
 
 The `Display` message for `Error::InvalidIso3166RegionCode` includes the caller's input verbatim
@@ -37,7 +37,7 @@ unknown postcodes from region mismatches.
 
 **Cause:** PHP's `BelgianRegionZipHelper::getMunicipalitiesByZipCode()` only validates membership
 when `$regionIsoCode` exists in the region table; an unknown string such as `"INVALID"` falls
-through to scanning every region. `municipalities_by_zip_code()` matches PHP verbatim.
+through to scanning every region. `municipalities_by_zip_code()` uses the same fallback.
 
 **Fix:** Parse the region into `IsoRegion` first with `IsoRegion::from_str()`, then compare against
 `postcode(zip).map(|p| p.iso_region)`.
@@ -50,16 +50,12 @@ regions and is not part of any province.
 **Fix:** Check `region_for_postcode(1000)` (`Some(Region::BrusselsCapital)`) or
 `iso_region_for_postcode(1000)` (`Some(IsoRegion::Brussels)`).
 
-## Accented municipality names contain `Ã©` or extra spaces around hyphens
+## A lookup returns a different municipality or subdivision after upgrading
 
-**Cause:** `v0.1.0` reproduces `optiosteam/belgian-region-zip` 1.0.0 (August 2021) verbatim. That
-upstream release contains 427 double-encoded UTF-8 municipality strings (such as `PiÃ©trebais` and
-`CÃ©roux - Mousty`), 31 non-Brussels `nl`/`fr` hyphen-spacing differences (such as
-`Louvain - La - Neuve` vs `Louvain-La-Neuve`), and predates the 1 January 2025 Belgian municipal
-mergers.
-
-**Fix:** Do not patch generated tables by hand. Track the planned primary-source data refresh in
-[issue #3](https://github.com/bowerbird-si/laravel-rust-belgian-postcodes/issues/3).
+Version 0.2 uses Statbel's administrative municipality names as of 1 January 2025. For example,
+`8000` returns `Brugge` in Dutch, and `2070` belongs to `BE-VOV` and returns
+`Beveren-Kruibeke-Zwijndrecht`. Update expected names, postcode allowlists and cached lookup results
+when upgrading. [Migration from 0.1](../CHANGELOG.md#migration-from-01).
 
 ## Container resolution fails in Laravel for Rust
 

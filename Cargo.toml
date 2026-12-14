@@ -3,10 +3,10 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.99"
-license = "MIT"
+license = "MIT AND CC-BY-4.0"
 repository = "https://github.com/bowerbird-si/laravel-rust-belgian-postcodes"
 homepage = "https://oss.bowerbird.si/belgian-postcodes/"
 authors = ["Bowerbird SI"]

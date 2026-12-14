@@ -496,9 +496,9 @@ pub struct Postcode {
     pub region: Region,
     /// Province, or `None` for Brussels-Capital.
     pub province: Option<Province>,
-    /// Dutch (`nl`) municipality names from upstream 1.0.0.
+    /// Dutch (`nl`) administrative municipality names from Statbel.
     pub nl: &'static [&'static str],
-    /// French (`fr`) municipality names from upstream 1.0.0.
+    /// French (`fr`) administrative municipality names from Statbel.
     pub fr: &'static [&'static str],
 }
 

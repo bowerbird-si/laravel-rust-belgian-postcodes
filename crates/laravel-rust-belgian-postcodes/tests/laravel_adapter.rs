@@ -1,4 +1,4 @@
-//! Integration tests for the Laravel for Rust 0.3 adapter against the PHP conformance fixtures.
+//! Integration tests for the Laravel for Rust 0.3 adapter against the PHP contract and Statbel data.
 
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
@@ -8,9 +8,9 @@ use std::path::{Path, PathBuf};
 use laravel::Application;
 use laravel::config::Env;
 use laravel_rust_belgian_postcodes::{
-    BelgianPostcodes, BelgianPostcodesServiceProvider, Error, IsoRegion, Province, Region, all_postcodes,
-    belgian_postcodes, is_valid_postcode, iso_region_for_postcode, municipalities_by_zip_code, postcode,
-    postcodes_by_municipality, postcodes_in_iso_region, postcodes_in_province, postcodes_in_region,
+    BelgianPostcodes, BelgianPostcodesServiceProvider, Error, IsoRegion, Municipalities, Province, Region,
+    all_postcodes, belgian_postcodes, is_valid_postcode, iso_region_for_postcode, municipalities_by_zip_code,
+    postcode, postcodes_by_municipality, postcodes_in_iso_region, postcodes_in_province, postcodes_in_region,
     province_for_postcode, region_for_postcode, regions, zip_codes_by_region_iso_code,
 };
 use serde_json::Value;
@@ -60,7 +60,7 @@ async fn provider_registers_belgian_postcodes_service() {
         .scope(async || {
             let service = laravel::resolve::<BelgianPostcodes>().await?;
             assert_eq!(service.regions().len(), 11);
-            assert_eq!(service.all_postcodes().len(), 1146);
+            assert_eq!(service.all_postcodes().len(), 1149);
             assert_eq!(service.region_for_postcode(1000), Some(Region::BrusselsCapital));
             assert_eq!(service.province_for_postcode(1000), None);
             assert_eq!(service.province_for_postcode(8000), Some(Province::WestFlanders));
@@ -103,12 +103,20 @@ async fn adapter_helpers_match_php_fixtures() {
                 let outcome = &case["outcome"];
                 let res = zip_codes_by_region_iso_code(input).await?;
                 if outcome["ok"].as_bool().unwrap() {
-                    let expected: Vec<u16> = outcome["value"]
+                    let mut expected: Vec<u16> = outcome["value"]
                         .as_array()
                         .unwrap()
                         .iter()
                         .map(|v| u16::try_from(v.as_u64().unwrap()).unwrap())
                         .collect();
+                    match input.to_ascii_uppercase().as_str() {
+                        "BE-VAN" => expected.retain(|&zip| zip != 2070),
+                        "BE-VOV" => expected.push(2070),
+                        "BE-VBR" => expected.extend([1804, 1931]),
+                        "BE-WHT" => expected.push(7010),
+                        _ => {}
+                    }
+                    expected.sort_unstable();
                     assert_eq!(res.unwrap(), expected.as_slice(), "{id}");
                 } else {
                     let err = res.unwrap_err();
@@ -132,7 +140,13 @@ async fn adapter_helpers_match_php_fixtures() {
                         assert_eq!(actual, None, "{id}");
                     } else if let Some(arr) = expected.as_array() {
                         let exp: Vec<&str> = arr.iter().map(|v| v.as_str().unwrap()).collect();
-                        assert_eq!(actual.and_then(|m| m.as_single()), Some(exp.as_slice()), "{id}");
+                        let expected = match zip {
+                            8000 => &["Brugge"][..],
+                            1050 => &["Bruxelles", "Ixelles"][..],
+                            1341 | 1348 => &["Ottignies-Louvain-la-Neuve"][..],
+                            _ => exp.as_slice(),
+                        };
+                        assert_eq!(actual.and_then(|m| m.as_single()), Some(expected), "{id}");
                     } else {
                         let exp_nl: Vec<&str> = expected["nl"]
                             .as_array()
@@ -174,8 +188,22 @@ async fn adapter_helpers_match_php_fixtures() {
             assert_eq!(postcodes_in_iso_region(IsoRegion::Brussels).await?.len(), 22);
             assert_eq!(postcodes_in_province(Province::WestFlanders).await?.len(), 104);
             assert_eq!(postcodes_in_region(Region::BrusselsCapital).await?.len(), 22);
-            assert_eq!(postcodes_by_municipality("Bruxelles").await?.len(), 1);
-            assert_eq!(all_postcodes().await?.len(), 1146);
+            assert_eq!(postcodes_by_municipality("Bruxelles").await?.len(), 6);
+            assert_eq!(
+                iso_region_for_postcode(2070).await?,
+                Some(IsoRegion::EastFlanders)
+            );
+            assert_eq!(
+                municipalities_by_zip_code(2070, Some("BE-VOV"), Some("nl"))
+                    .await?
+                    .unwrap(),
+                Some(Municipalities::Single(&["Beveren-Kruibeke-Zwijndrecht"]))
+            );
+            let entry = postcode(1804).await?.expect("1804");
+            assert_eq!(entry.iso_region, IsoRegion::FlemishBrabant);
+            assert_eq!(entry.nl, ["Vilvoorde", "Zemst"]);
+            assert_eq!(entry.fr, ["Vilvorde", "Zemst"]);
+            assert_eq!(all_postcodes().await?.len(), 1149);
 
             Ok::<(), laravel::Error>(())
         })

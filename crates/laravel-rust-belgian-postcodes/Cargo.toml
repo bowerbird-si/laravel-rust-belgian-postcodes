@@ -5,7 +5,7 @@ documentation = "https://docs.rs/laravel-rust-belgian-postcodes"
 readme = "README.md"
 keywords = ["laravel", "belgian-postcodes", "belgian-region-zip", "optiosteam", "belgium"]
 categories = ["web-programming", "internationalization"]
-include = ["src/**", "examples/**", "build.rs", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
+include = ["src/**", "examples/**", "build.rs", "README.md", "LICENSE", "NOTICE", "LICENSES/CC-BY-4.0.txt", "Cargo.toml"]
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -16,7 +16,7 @@ authors.workspace = true
 
 [dependencies]
 laravel-rust = { version = "0.3", default-features = false }
-laravel-rust-belgian-postcodes-core = { version = "0.1.1", path = "../laravel-rust-belgian-postcodes-core" }
+laravel-rust-belgian-postcodes-core = { version = "0.2.0", path = "../laravel-rust-belgian-postcodes-core" }
 
 [dev-dependencies]
 serde_json = "1"

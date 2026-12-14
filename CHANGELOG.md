@@ -6,6 +6,46 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
+### Changed
+
+- **Breaking:** Use Statbel's postcode-to-REFNIS table valid from 1 January 2025. The 1,149
+  postcodes map to 565 administrative municipalities, including post-merger names in Dutch and
+  French. Postcode `2070` moves to East Flanders (`BE-VOV`). Add `1804`, `1931` and `7010`.
+- **Breaking:** Both crates now use the SPDX licence expression `MIT AND CC-BY-4.0`. The Statbel
+  data is attributed in [NOTICE](NOTICE), with the [CC BY 4.0 text](LICENSES/CC-BY-4.0.txt) included.
+
+### Migration from 0.1
+
+Update your dependency in `Cargo.toml`. Apply the same version change if you depend on
+`laravel-rust-belgian-postcodes-core` directly.
+
+Before (0.1):
+
+```toml
+laravel-rust-belgian-postcodes = "0.1"
+```
+
+After (0.2):
+
+```toml
+laravel-rust-belgian-postcodes = "0.2"
+```
+
+Update fixtures, filters and stored lookup results that use the old subdivision or locality names.
+
+| Lookup | 0.1 | 0.2 |
+| --- | --- | --- |
+| `iso_region_for_postcode(2070)` | `IsoRegion::Antwerp` (`BE-VAN`) | `IsoRegion::EastFlanders` (`BE-VOV`) |
+| Dutch municipalities for `2070` | `["Burcht", "Zwijndrecht"]` | `["Beveren-Kruibeke-Zwijndrecht"]` |
+| Dutch municipalities for `8000` | `["Brugge", "Koolkerke"]` | `["Brugge"]` |
+| Package licence | `MIT` | `MIT AND CC-BY-4.0` |
+
+Postcode lookups now return administrative municipality names in place of pre-merger
+sub-municipalities. When redistributing the embedded data, retain the Statbel attribution and
+CC BY 4.0 licence information in [NOTICE](NOTICE).
+
 ## [0.1.1] - 2026-12-12
 
 ### Changed

@@ -16,6 +16,15 @@ confidence-threshold = 0.9
 name = "finl_unicode"
 allow = ["Unicode-DFS-2016"]
 
+# The two published crates bundle Statbel's CC BY 4.0 dataset.
+[[licenses.exceptions]]
+name = "laravel-rust-belgian-postcodes-core"
+allow = ["CC-BY-4.0"]
+
+[[licenses.exceptions]]
+name = "laravel-rust-belgian-postcodes"
+allow = ["CC-BY-4.0"]
+
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"

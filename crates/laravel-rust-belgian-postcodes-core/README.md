@@ -8,9 +8,9 @@ Use this crate directly in programs without Laravel for Rust, or use
 [`laravel-rust-belgian-postcodes`](https://crates.io/crates/laravel-rust-belgian-postcodes) for the
 Laravel for Rust service provider and container helpers.
 
-Data matches `optiosteam/belgian-region-zip` 1.0.0 verbatim (11 ISO 3166-2:BE subdivisions, 1,146
-postcodes, Dutch and French municipality names) and is generated from the pinned PHP package via
-`scripts/embed-data`.
+The tables cover 11 ISO 3166-2:BE subdivisions, 1,149 postcodes and 565 administrative municipalities
+in Dutch and French. Source: Statbel's CC BY 4.0 conversion table valid from 1 January 2025.
+Subdivision names follow `optiosteam/belgian-region-zip` 1.0.0.
 
-Community package, not affiliated with Laravel. MIT licensed; see [LICENSE](LICENSE) and
-[NOTICE](NOTICE).
+Community package, not affiliated with Laravel. Distributed under `MIT AND CC-BY-4.0`.
+See [LICENSE](LICENSE), [NOTICE](NOTICE) and the [CC BY 4.0 licence text](LICENSES/CC-BY-4.0.txt).

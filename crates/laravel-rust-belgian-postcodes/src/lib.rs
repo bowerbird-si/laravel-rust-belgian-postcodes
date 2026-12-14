@@ -2,7 +2,8 @@
 //! [Laravel for Rust](https://github.com/laravel/rust-framework).
 //!
 //! A Rust port of [`optiosteam/belgian-region-zip`](https://github.com/optiosteam/belgian-region-zip)
-//! 1.0.0. The embedded tables and framework-free lookups live in
+//! 1.0.0. Source: Statbel's CC BY 4.0 postcode conversion table valid from 1 January 2025.
+//! The embedded tables and framework-free lookups live in
 //! [`laravel_rust_belgian_postcodes_core`] (re-exported as [`core`]); this crate adds
 //! [`BelgianPostcodesServiceProvider`], the injectable [`BelgianPostcodes`] service, and async
 //! container helpers. Community package, not affiliated with Laravel.
@@ -158,6 +159,6 @@ helper!(
 );
 
 helper!(
-    /// Returns all 1,146 Belgian postcodes in ascending `zip_code` order.
+    /// Returns all 1,149 Belgian postcodes in ascending `zip_code` order.
     all_postcodes() -> &'static [Postcode] => |service| service.all_postcodes()
 );

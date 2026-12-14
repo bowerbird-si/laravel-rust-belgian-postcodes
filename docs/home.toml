@@ -1,10 +1,10 @@
 tagline = "Rust port of optiosteam/belgian-region-zip: Belgian postcodes, municipalities, provinces and regions"
-lead = "Map all 1,146 Belgian postcodes to Dutch and French municipalities, provinces and regions (Flanders, Wallonia, Brussels-Capital), with lookups in both directions. Static tables are generated from optiosteam/belgian-region-zip 1.0.0 and verified against 1,196 PHP conformance fixtures. Use the adapter with Laravel for Rust 0.3, or use the zero-dependency core crate standalone."
-install = "laravel-rust-belgian-postcodes = \"0.1\""
+lead = "Look up 1,149 Belgian postcodes and 565 administrative municipalities in Dutch and French. The embedded tables use Statbel's CC BY 4.0 conversion table valid from 1 January 2025. Use the adapter with Laravel for Rust 0.3 or use the zero-dependency core crate standalone."
+install = "laravel-rust-belgian-postcodes = \"0.2\""
 
 [[feature]]
-title = "Full PHP 1.0.0 parity"
-text = "Matches all three BelgianRegionZipHelper methods, case-folding rules, fallback behaviour and both exception messages across 1,196 PHP fixtures."
+title = "PHP-compatible lookup API"
+text = "Provides equivalents for all three BelgianRegionZipHelper methods. PHP fixtures verify case handling, language fallback and exception messages."
 
 [[feature]]
 title = "Typed regions and provinces"
@@ -16,7 +16,7 @@ text = "Resolve a postcode to its municipalities, province and region, or query 
 
 [[feature]]
 title = "Zero-dependency core crate"
-text = "All 1,146 postcodes and 11 subdivisions compile into static slices with binary-search lookup and no runtime file I/O or heap allocation."
+text = "All 1,149 postcodes and 11 subdivisions compile into static slices with binary-search lookup and no runtime file I/O or heap allocation."
 
 [[feature]]
 title = "Laravel for Rust 0.3 adapter"
@@ -24,7 +24,7 @@ text = "Ships BelgianPostcodesServiceProvider, an injectable BelgianPostcodes se
 
 [[example]]
 title = "Look up municipalities by postcode"
-code = "let names = municipalities_by_zip_code(8000, Some(\"BE-Vwv\"), Some(\"nl\"))?;\nassert_eq!(names, Some(Municipalities::Single(&[\"Brugge\", \"Koolkerke\"])));"
+code = "let names = municipalities_by_zip_code(8000, Some(\"BE-Vwv\"), Some(\"nl\"))?;\nassert_eq!(names, Some(Municipalities::Single(&[\"Brugge\"])));"
 
 [[example]]
 title = "Resolve region and province"

@@ -110,7 +110,7 @@ impl BelgianPostcodes {
         laravel_rust_belgian_postcodes_core::postcodes_by_municipality(name)
     }
 
-    /// Returns all 1,146 Belgian postcodes in ascending `zip_code` order.
+    /// Returns all 1,149 Belgian postcodes in ascending `zip_code` order.
     #[must_use]
     pub const fn all_postcodes(&self) -> &'static [Postcode] {
         laravel_rust_belgian_postcodes_core::all_postcodes()

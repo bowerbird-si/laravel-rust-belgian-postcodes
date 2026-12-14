@@ -1,8 +1,8 @@
 # Conformance
 
-PHP is the oracle. The pinned PHP project in `php/` runs every case through
-`optiosteam/belgian-region-zip` 1.0.0 and writes the results to `fixtures/`. The tests compare the
-package's output with those fixtures and name the case's `id` when one differs.
+The pinned PHP project in `php/` runs each case through `optiosteam/belgian-region-zip` 1.0.0 and
+writes the results to `fixtures/`. The tests compare subdivision names, case handling, language
+fallback and error messages with these fixtures. Separate assertions check the Statbel data.
 
 ```text
 conformance/
@@ -16,7 +16,7 @@ conformance/
 ## The fixtures
 
 Every case is an object with an `"id"`. A `.jsonl` file holds one case per line for the sweep over
-all 1,146 Belgian postcodes; `.json` files hold pretty-printed documents whose `cases` array holds
+the 1,146 postcodes in the PHP dataset; `.json` files hold pretty-printed documents whose `cases` array holds
 the rows of one section. Calls that may throw record an `outcome` object: `{"ok": true, "value": ...}`
 or `{"ok": false, "exception": "...", "message": "..."}`.
 
@@ -49,12 +49,17 @@ Never edit a fixture by hand.
 
 ## Rebuild the embedded data
 
-The core crate embeds generated static tables built from the pinned Composer install:
+Download the Statbel XLSX from the URL in
+[PROVENANCE.json](../crates/laravel-rust-belgian-postcodes-core/data/PROVENANCE.json), then run:
 
 ```sh
-conformance/generate.sh
-scripts/embed-data
+scripts/embed-data --statbel /path/to/conversion_2025.xlsx
+scripts/embed-data --statbel /path/to/conversion_2025.xlsx --check
 ```
+
+You can also set `BELGIAN_POSTCODES_STATBEL` to the workbook path. The generator verifies the workbook
+SHA-256 before parsing and reads the subdivision names from the committed `regions.json` fixture.
+`--check` compares both generated files without writing to them.
 
 ## Share the fixtures
 
