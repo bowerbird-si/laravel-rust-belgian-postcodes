@@ -14,7 +14,7 @@ CC BY 4.0 conversion table valid from 1 January 2025 and cover 565 administrativ
 
 ```toml
 [dependencies]
-laravel-rust-belgian-postcodes = "0.2"
+laravel-rust-belgian-postcodes = "0.3"
 ```
 
 ```rust
@@ -120,7 +120,7 @@ maps every PHP method and exception.
 
 ```toml
 [dependencies]
-laravel-rust-belgian-postcodes = "0.2"
+laravel-rust-belgian-postcodes = "0.3"
 ```
 
 For programs without Laravel for Rust, depend on `laravel-rust-belgian-postcodes-core` instead; it
@@ -137,7 +137,7 @@ and the [Cookbook](https://github.com/bowerbird-si/laravel-rust-belgian-postcode
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-belgian-postcodes` | `laravel-rust` 0.3 | 0.3.0 | 0.3.0 | 1.99 |
+| `laravel-rust-belgian-postcodes` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
 | `laravel-rust-belgian-postcodes-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 
