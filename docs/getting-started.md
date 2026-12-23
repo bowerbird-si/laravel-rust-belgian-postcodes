@@ -4,18 +4,18 @@ Install laravel-rust-belgian-postcodes, look up Belgian postcodes, provinces and
 
 ## Install
 
-The Laravel adapter requires Laravel for Rust 0.4 and Rust 1.99 or newer:
+The Laravel adapter requires Laravel for Rust 0.5 and Rust 1.99 or newer:
 
 ```toml
 [dependencies]
-laravel-rust-belgian-postcodes = "0.3"
+laravel-rust-belgian-postcodes = "0.4"
 ```
 
 Programs without Laravel for Rust can depend on the zero-dependency core crate instead:
 
 ```toml
 [dependencies]
-laravel-rust-belgian-postcodes-core = "0.3"
+laravel-rust-belgian-postcodes-core = "0.4"
 ```
 
 ## Look up postcodes without a framework

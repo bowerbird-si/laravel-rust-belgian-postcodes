@@ -1,7 +1,7 @@
 # laravel-rust-belgian-postcodes
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-belgian-postcodes/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-belgian-postcodes/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-belgian-postcodes?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-belgian-postcodes) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-belgian-postcodes?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-belgian-postcodes) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%201%2C196%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT AND CC-BY-4.0](https://img.shields.io/badge/licence-MIT%20AND%20CC--BY--4.0-blue?style=flat)](#status-and-licence)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-rust-belgian-postcodes/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-rust-belgian-postcodes/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![crates.io](https://img.shields.io/crates/v/laravel-rust-belgian-postcodes?style=flat&logo=rust&label=crates.io)](https://crates.io/crates/laravel-rust-belgian-postcodes) [![docs.rs](https://img.shields.io/docsrs/laravel-rust-belgian-postcodes?style=flat&logo=docsdotrs&label=docs.rs)](https://docs.rs/laravel-rust-belgian-postcodes) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%201%2C196%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![MSRV 1.99](https://img.shields.io/badge/MSRV-1.99-blue?style=flat&logo=rust)](#compatibility) [![Licence: MIT AND CC-BY-4.0](https://img.shields.io/badge/licence-MIT%20AND%20CC--BY--4.0-blue?style=flat)](#status-and-licence) [![Discord](https://img.shields.io/badge/community-Discord-5865F2?style=flat&logo=discord)](https://bowerbird.si/community)
 <!-- /kit:badges -->
 
 Rust port of [`optiosteam/belgian-region-zip`](https://github.com/optiosteam/belgian-region-zip): Belgian postcodes, municipalities, provinces and regions, for Laravel for Rust and for programs without a framework.
@@ -14,7 +14,7 @@ CC BY 4.0 conversion table valid from 1 January 2025 and cover 565 administrativ
 
 ```toml
 [dependencies]
-laravel-rust-belgian-postcodes = "0.3"
+laravel-rust-belgian-postcodes = "0.4"
 ```
 
 ```rust
@@ -120,7 +120,7 @@ maps every PHP method and exception.
 
 ```toml
 [dependencies]
-laravel-rust-belgian-postcodes = "0.3"
+laravel-rust-belgian-postcodes = "0.4"
 ```
 
 For programs without Laravel for Rust, depend on `laravel-rust-belgian-postcodes-core` instead; it
@@ -137,7 +137,7 @@ and the [Cookbook](https://github.com/bowerbird-si/laravel-rust-belgian-postcode
 <!-- kit:compatibility -->
 | Crate | Framework | Lowest supported | Latest tested | MSRV |
 | --- | --- | --- | --- | --- |
-| `laravel-rust-belgian-postcodes` | `laravel-rust` 0.4 | 0.4.0 | 0.4.0 | 1.99 |
+| `laravel-rust-belgian-postcodes` | `laravel-rust` 0.5 | 0.5.0 | 0.5.0 | 1.99 |
 | `laravel-rust-belgian-postcodes-core` | none | — | — | 1.99 |
 <!-- /kit:compatibility -->
 
